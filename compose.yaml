@@ -1,0 +1,84 @@
+x-deploy-web: &deploy-web
+  deploy:
+    replicas: 2
+    resources:
+      limits:
+        cpus: "0.5"
+        memory: 512M
+      reservations:
+        memory: 256M
+    restart_policy:
+      condition: on-failure
+    update_config:
+      parallelism: 1
+    placement:
+      constraints:
+        - node.role == worker
+
+services:
+ # конфигурация сервиса db  
+  db:
+    image: mysql:8 
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1024M
+        reservations:
+          memory: 512M
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.labels.db == true #запуск на одной node с определением по lable (обязательно прописать node lable db для хоста)
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_ROOT_HOST=${MYSQL_ROOT_HOST} # размещаем в env
+    # Определение сети: в bridge сети с названием backend и statIP 172.20.0.10
+    volumes:
+      - db_data:/var/lib/mysql
+    networks: 
+      - backend
+    # Проверка mysql is alive
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 5
+
+    # конфигурация сервиса web
+  web:
+    #local image
+    image: 192.168.1.202:5000/web:1.0.2
+    <<: [*deploy-web]
+    environment:
+      - DB_HOST=db
+      - DB_NAME=${MYSQL_DATABASE}
+      - DB_USER=${MYSQL_USER}
+      - DB_PASSWORD=${MYSQL_PASSWORD}
+    networks: 
+      - backend
+
+  reverse-proxy:
+    image: haproxy:2.4
+    <<: [*deploy-web]
+    networks:
+      - backend
+    ports:
+      - "8080:8080"
+    configs:
+      - source: haproxy_cfg
+        target: /usr/local/etc/haproxy/haproxy.cfg
+
+volumes:
+  db_data: {}
+  
+configs:
+  haproxy_cfg:
+    file: ./haproxy/reverse/haproxy.cfg
+    
+networks:
+  backend:
+    driver: overlay
