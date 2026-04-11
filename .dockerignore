@@ -14,18 +14,11 @@ README*
 #directoty
 haproxy/
 nginx/
-tools/
-doc/
 
-#all
-schema.pdf
-
-# env files (ОЧЕНЬ ВАЖНО)
 .env
-.checkdb.sh
 
 # Docker
 Dockerfile*
 *yaml
 *yml
-.dockerignore
+.dockerignore 

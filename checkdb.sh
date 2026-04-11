@@ -1,6 +1,6 @@
 #!/bin/bash
 i=0
-until mysqladmin ping -h db -u app -p"$DB_PASSWORD" --skip-ssl
+until mysqladmin ping -h $DB_HOST -u app -p"$DB_PASSWORD" --skip-ssl
     do
         echo "MySQL not ready yet..."
         sleep 5
