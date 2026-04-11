@@ -15,7 +15,7 @@ README*
 haproxy/
 nginx/
 
-#.env
+.env
 
 # Docker
 Dockerfile*
